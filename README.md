@@ -144,8 +144,11 @@ Right: Within-CIFAR score distribution with the operating threshold selected at 
 
 *External datasets are evaluated zero-shot against the full CIFAR-10 test reference pool
 (seed-42, λ=0.02, K=100, difference scoring); the three-seed row reports the selected λ=0.02
-model at K=50. All CIFAR-10 rows follow the binary airplane-vs-rest (single ID class) split and are
-not comparable to multi-class CIFAR-10 OOD leaderboards.*
+models (seeds 42/123/456, trained with K=10 in-training validation for checkpoint selection and
+evaluated on the test set at K=50 via `scripts/evaluate_external_ood.py` with `difference` scoring
+and `uniform` timesteps — see `scripts/run_three_seeds.sh`). All CIFAR-10 rows follow the binary
+airplane-vs-rest (single ID class) split and are not comparable to multi-class CIFAR-10 OOD
+leaderboards.*
 
 ### Comparison with One-Class Baselines (CIFAR-10, airplane class)
 
@@ -199,6 +202,8 @@ CIFAR-10 data is downloaded automatically on first run.
 
 ### Training
 
+Single seed:
+
 ```bash
 python scripts/train.py \
     --separation_loss_weight 0.02 \
@@ -207,13 +212,21 @@ python scripts/train.py \
     --seed 42
 ```
 
-To disable W&B logging:
+Full 3-seed study (`λ=0.02`, seeds `42`/`123`/`456`; uses `K=10` in-training validation for checkpoint selection, followed by 3-seed `K=50` test evaluation):
+
+```bash
+bash scripts/run_three_seeds.sh
+```
+
+To disable W&B logging on a single run:
 
 ```bash
 python scripts/train.py --wandb_mode disabled
 ```
 
 ### Evaluation
+
+Single checkpoint (within-CIFAR test set; `K=100` for the auditable seed-42 artefact):
 
 ```bash
 python scripts/evaluate.py \
@@ -222,12 +235,14 @@ python scripts/evaluate.py \
     --id_class 0
 ```
 
-External OOD benchmarks are evaluated from a saved evaluation results directory:
+Multi-seed within-CIFAR and external OOD evaluation from a 3-seed training directory (`K=50` for the 3-seed mean ± std summary; pass `--num_trials 100` for the seed-42 `K=100` breakdown):
 
 ```bash
 python scripts/evaluate_external_ood.py \
-    --results_dir eval_results/run_name \
-    --num_trials 100
+    --results_dir outputs/three_seeds \
+    --num_trials 50 \
+    --scoring_method difference \
+    --timestep_mode uniform
 ```
 
 ### Python API
@@ -258,7 +273,7 @@ with torch.no_grad():
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `separation_loss_weight` | 0.01 | λ in L_total. Use 0.02 for best AUROC. |
-| `num_trials` | 10 | Monte Carlo timestep samples *K*. K=10 is 5× faster than K=50 with ~0.8pp AUROC cost. |
+| `num_trials` | 10 | Monte Carlo timestep samples *K* for in-training validation (`train.py`). At λ=0.01, K=10 is ~5× faster than K=50 with 0.45 pp AUROC difference (98.19% vs. 98.64%); final 3-seed test evaluation uses K=50 and the seed-42 artefact uses K=100. |
 | `scoring_method` | `difference` | `difference` or `ratio`. Difference has lower FPR@95 within-CIFAR. |
 | `timestep_mode` | `mid_focus` | Timestep sampling. `uniform` gives marginally higher AUROC. |
 | `learning_rate` | 1e-4 | AdamW LR with cosine decay. |
