@@ -10,7 +10,9 @@
 [![Lightning](https://img.shields.io/badge/lightning-2.0+-792ee5.svg)](https://lightning.ai/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Code for the CIFAR-10 track of my Master's thesis at JKU Linz.
+Code for the binary CIFAR-10 (airplane-vs-rest) track of my Master's thesis at JKU Linz.
+
+[Hugging Face Weights](https://huggingface.co/ahmed-3m/DiffusionOOD) · [JKU Library Record](https://epub.jku.at/obvulihs/content/titleinfo/14374221) · [Case Study](https://ahmed-3m.github.io/case-studies/diffusion-ood/) · [Thesis PDF](https://ahmed-3m.github.io/Mohammed_Ahmed_Thesis_Diffusion_OOD_Detection.pdf)
 
 [Overview](#overview) · [Separation Loss](#key-innovation-separation-loss) · [Method](#method) · [Results](#results) · [Ablations](#ablation-studies) · [Quick Start](#quick-start) · [Citation](#citation)
 
@@ -24,19 +26,21 @@ Code for the CIFAR-10 track of my Master's thesis at JKU Linz.
 
 ## Overview
 
-This repository implements a binary conditional diffusion model for out-of-distribution (OOD) detection.
-The core idea is simple: train a UNet to denoise images under two competing class conditions — one for
-in-distribution (ID) samples and one for OOD-proxy samples — then use the difference in reconstruction
-error at inference to score new inputs.
+This repository implements a binary conditional diffusion model for out-of-distribution (OOD) detection
+on a **binary airplane-vs-rest (single ID class)** CIFAR-10 split (`id_class = 0` vs. the remaining nine
+classes as OOD-proxy). Because this is a binary single-ID-class formulation, these results are **not
+comparable to multi-class CIFAR-10 OOD leaderboards**. The core idea is simple: train a UNet to denoise
+images under two competing class conditions — one for in-distribution (ID) samples and one for
+OOD-proxy samples — then use the difference in reconstruction error at inference to score new inputs.
 
 **Highlights** (all numbers reproducible from the retained artefacts):
 
-- **99.03% ± 0.07% AUROC** within-CIFAR (airplane vs. rest, λ=0.02, three seeds, K=50)
-- Separation loss lifts the three-seed mean by **+6.5 pp** (92.52% → 99.03%) and collapses the seed
-  spread from **±11.07 to ±0.07**
-- Independently auditable seed-42 artefact: **98.98% AUROC, 4.7% FPR@95, 99.87 AUPR** (K=100)
+- **99.03% ± 0.07% AUROC** within-CIFAR (binary airplane-vs-rest, single ID class, λ=0.02, three seeds, K=50)
+- Separation loss lifts the three-seed mean by **+6.5 pp** (92.52% ± 11.07% → 99.03% ± 0.07%) and collapses the seed
+  spread from **±11.07% to ±0.07%**
+- Independently auditable seed-42 artefact: **98.98% AUROC, 4.7% FPR@95, 99.87% AUPR** (K=100)
 - **Zero-shot** transfer to five external OOD datasets: **90.50–96.97% AUROC** (mean 94.17%)
-- K=10 scoring runs ~5× faster than K=50 while still reaching 98.2% AUROC
+- K=10 scoring runs ~5× faster than K=50 while still reaching **98.19% AUROC** (seed 42, λ=0.01)
 
 The same conditional-diffusion scoring idea was also applied to an industrial inkjet print
 quality-control task; that second track lives in the companion repository
@@ -114,6 +118,9 @@ through the denoiser.
 
 ### CIFAR-10 OOD Detection
 
+*Scope: all CIFAR-10 results use a **binary airplane-vs-rest (single ID class)** split and are **not
+comparable to multi-class CIFAR-10 OOD leaderboards**.*
+
 <p align="center">
   <img src="assets/val_auroc_seeds.png" width="47%" alt="Validation AUROC across seeds 42/123/456"/>
   &nbsp;&nbsp;
@@ -127,8 +134,8 @@ Right: Within-CIFAR score distribution with the operating threshold selected at 
 
 | Dataset | Type | AUROC | FPR@95 | AUPR |
 |---|---|---|---|---|
-| Within-CIFAR (three-seed selected model, λ=0.02, K=50) | — | **99.03% ± 0.07%** | — | — |
-| Within-CIFAR (airplane vs. rest, auditable seed-42 artefact, K=100) | Within | **98.98%** | 4.7% | 99.87% |
+| Within-CIFAR (binary airplane-vs-rest, single ID class; three-seed selected model, λ=0.02, K=50) | — | **99.03% ± 0.07%** | — | — |
+| Within-CIFAR (binary airplane-vs-rest, single ID class; auditable seed-42 artefact, K=100) | Within | **98.98%** | 4.7% | 99.87% |
 | CIFAR-100 | Near OOD | 96.97% | 14.8% | 99.65% |
 | Places365 | Far OOD | 96.50% | 15.4% | 99.57% |
 | FashionMNIST | Far OOD | 94.03% | 20.5% | 99.16% |
@@ -137,7 +144,11 @@ Right: Within-CIFAR score distribution with the operating threshold selected at 
 
 *External datasets are evaluated zero-shot against the full CIFAR-10 test reference pool
 (seed-42, λ=0.02, K=100, difference scoring); the three-seed row reports the selected λ=0.02
-model at K=50.*
+models (seeds 42/123/456, trained with K=10 in-training validation for checkpoint selection and
+evaluated on the test set at K=50 via `scripts/evaluate_external_ood.py` with `difference` scoring
+and `uniform` timesteps — see `scripts/run_three_seeds.sh`). All CIFAR-10 rows follow the binary
+airplane-vs-rest (single ID class) split and are not comparable to multi-class CIFAR-10 OOD
+leaderboards.*
 
 ### Comparison with One-Class Baselines (CIFAR-10, airplane class)
 
@@ -158,11 +169,13 @@ an OOD-proxy class, whereas the one-class baselines see only ID samples.*
 
 ### Industrial application
 
-The same scoring idea was applied to industrial inkjet print quality control: YOLOv8 localises
-eight print features on experimental prints, and a crop-level conditional diffusion model scores
-each crop (stratified 5-fold cross-validation on the FTI_Zer0P dataset from PROFACTOR GmbH).
-Code, dataset documentation and results for that track — including the cross-domain analysis of
-where separation loss does and does not help — live in the companion repository
+The same scoring idea was applied to industrial inkjet print quality control: a `YOLOv8m` detector
+localises eight print features on experimental prints, and a crop-level conditional diffusion model
+scores each crop under stratified 5-fold cross-validation on the `FTI_Zer0P` dataset from
+PROFACTOR GmbH, reaching **0.8673 ± 0.0230 AUROC** at the λ=0 baseline (separation loss yielded no
+statistically significant improvement after Holm correction, *p* > 0.05). Code, dataset
+documentation and results for that track — including the cross-domain analysis of where separation
+loss does and does not help — live in the companion repository
 **[InkjetOOD](https://github.com/ahmed-3m/InkjetOOD)**.
 
 ---
@@ -189,6 +202,8 @@ CIFAR-10 data is downloaded automatically on first run.
 
 ### Training
 
+Single seed:
+
 ```bash
 python scripts/train.py \
     --separation_loss_weight 0.02 \
@@ -197,13 +212,21 @@ python scripts/train.py \
     --seed 42
 ```
 
-To disable W&B logging:
+Full 3-seed study (`λ=0.02`, seeds `42`/`123`/`456`; uses `K=10` in-training validation for checkpoint selection, followed by 3-seed `K=50` test evaluation):
+
+```bash
+bash scripts/run_three_seeds.sh
+```
+
+To disable W&B logging on a single run:
 
 ```bash
 python scripts/train.py --wandb_mode disabled
 ```
 
 ### Evaluation
+
+Single checkpoint (within-CIFAR test set; `K=100` for the auditable seed-42 artefact):
 
 ```bash
 python scripts/evaluate.py \
@@ -212,12 +235,14 @@ python scripts/evaluate.py \
     --id_class 0
 ```
 
-External OOD benchmarks are evaluated from a saved evaluation results directory:
+Multi-seed within-CIFAR and external OOD evaluation from a 3-seed training directory (`K=50` for the 3-seed mean ± std summary; pass `--num_trials 100` for the seed-42 `K=100` breakdown):
 
 ```bash
 python scripts/evaluate_external_ood.py \
-    --results_dir eval_results/run_name \
-    --num_trials 100
+    --results_dir outputs/three_seeds \
+    --num_trials 50 \
+    --scoring_method difference \
+    --timestep_mode uniform
 ```
 
 ### Python API
@@ -248,7 +273,7 @@ with torch.no_grad():
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `separation_loss_weight` | 0.01 | λ in L_total. Use 0.02 for best AUROC. |
-| `num_trials` | 10 | Monte Carlo timestep samples *K*. K=10 is 5× faster than K=50 with ~0.8pp AUROC cost. |
+| `num_trials` | 10 | Monte Carlo timestep samples *K* for in-training validation (`train.py`). At λ=0.01, K=10 is ~5× faster than K=50 with 0.45 pp AUROC difference (98.19% vs. 98.64%); final 3-seed test evaluation uses K=50 and the seed-42 artefact uses K=100. |
 | `scoring_method` | `difference` | `difference` or `ratio`. Difference has lower FPR@95 within-CIFAR. |
 | `timestep_mode` | `mid_focus` | Timestep sampling. `uniform` gives marginally higher AUROC. |
 | `learning_rate` | 1e-4 | AdamW LR with cosine decay. |
@@ -296,8 +321,8 @@ DiffusionOOD/
   <img src="assets/k_ablation.png" width="72%" alt="K trials vs AUROC and inference time"/>
 </p>
 
-Accuracy saturates quickly — K=10 achieves 98.2% AUROC at 5× the throughput of K=50, and the curve
-flattens after K=25. Even K=1 reaches 91.0% in under 2 minutes per 10K images.
+Accuracy saturates quickly — K=10 achieves 98.19% AUROC at 5× the throughput of K=50, and the curve
+flattens after K=25. Even K=1 reaches 91.00% AUROC in under 2 minutes per 10K images (seed 42, λ=0.01).
 
 ### Timestep sampling strategy
 
@@ -305,9 +330,10 @@ flattens after K=25. Even K=1 reaches 91.0% in under 2 minutes per 10K images.
   <img src="assets/timestep_strategies.png" width="72%" alt="AUROC for uniform, stratified and mid-focus timestep sampling"/>
 </p>
 
-Uniform sampling is best (Within-CIFAR 98.9%, SVHN 95.4%), stratified sampling is equivalent, and
-mid-focus underperforms on both datasets (98.5% / 93.8%) — suggesting the OOD signal is distributed
-across noise levels rather than concentrated in the mid-range.
+Uniform sampling is best (Within-CIFAR 98.87%, SVHN 95.44%), stratified sampling is close
+(98.81% / 94.98%), and mid-focus underperforms on both datasets (98.55% / 93.80%) — suggesting the
+OOD signal is distributed across noise levels rather than concentrated in the mid-range (seed 42,
+λ=0.01, K=50).
 
 ### Scoring method
 
@@ -316,8 +342,8 @@ across noise levels rather than concentrated in the mid-range.
 </p>
 
 Difference and ratio scoring both perform well, while ID-error-only scoring degrades severely:
-78.3% within-CIFAR and a near-chance collapse on SVHN (20.2%). Contrastive conditioning — scoring
-against *both* conditions — is essential.
+78.30% AUROC within-CIFAR and a collapse on SVHN (20.23% AUROC; seed 42, λ=0.01, K=50). Contrastive
+conditioning — scoring against *both* conditions — is essential.
 
 ---
 
@@ -327,10 +353,11 @@ against *both* conditions — is essential.
 @mastersthesis{mohammed2026diffusionood,
   author  = {Mohammed, Ahmed},
   title   = {Conditional Diffusion Models as Generative Classifiers for
-             Out-of-Distribution Detection},
+             Out-of-Distribution Detection in Inkjet Print Quality Control},
   school  = {Johannes Kepler University Linz},
   year    = {2026},
   type    = {Master's Thesis},
+  url     = {https://epub.jku.at/obvulihs/content/titleinfo/14374221},
 }
 ```
 
@@ -351,4 +378,4 @@ MIT — see [LICENSE](LICENSE).
 
 ---
 
-**By Ahmed Mohammed** — AI/ML engineer, Linz · [OOD case study](https://ahmed-3m.github.io/case-studies/diffusion-ood/) · [Thesis PDF](https://ahmed-3m.github.io/Mohammed_Ahmed_Thesis_Diffusion_OOD_Detection.pdf) · [Portfolio](https://ahmed-3m.github.io) · [LinkedIn](https://www.linkedin.com/in/ahmed-3m/)
+**By Ahmed Mohammed** — AI/ML engineer, Linz · [OOD case study](https://ahmed-3m.github.io/case-studies/diffusion-ood/) · [Hugging Face](https://huggingface.co/ahmed-3m/DiffusionOOD) · [JKU Record](https://epub.jku.at/obvulihs/content/titleinfo/14374221) · [Thesis PDF](https://ahmed-3m.github.io/Mohammed_Ahmed_Thesis_Diffusion_OOD_Detection.pdf) · [Portfolio](https://ahmed-3m.github.io) · [LinkedIn](https://www.linkedin.com/in/ahmed-3m/)

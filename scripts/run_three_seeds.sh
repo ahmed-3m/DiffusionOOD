@@ -1,7 +1,7 @@
 #!/bin/bash
 # ============================================================================
 # Reproduce the 3-seed study (seeds 42, 123, 456) with λ=0.02.
-# This is the final selected thesis result: 99.03% ± 0.07% test AUROC.
+# This is the final selected thesis result: 99.03% ± 0.07% test AUROC (K=50).
 #
 # Usage:
 #   bash scripts/run_three_seeds.sh
@@ -11,15 +11,24 @@
 # Expected time: ~6–8 hours per seed, ~18–24 hours total on a 32 GB GPU.
 # Each seed checkpoints independently — you can rerun a failed seed alone.
 #
+# Protocol:
+#   1. Train each seed with K=10 in-training validation (--num_trials 10) for
+#      fast checkpoint selection (val/auroc every 10 epochs).
+#   2. Evaluate the selected best checkpoints across all 3 seeds at K=50
+#      (--num_trials 50, difference scoring, uniform timesteps) via
+#      scripts/evaluate_external_ood.py to compute the 3-seed test mean ± std.
+#
 # Expected result:
-#   λ=0.02 three-seed mean test AUROC ≈ 0.9903 ± 0.0007.
-#   The independently auditable seed-42 artefact reports 0.9898 AUROC.
+#   λ=0.02 three-seed mean test AUROC ≈ 0.9903 ± 0.0007 (K=50).
+#   The independently auditable seed-42 artefact reports 0.9898 AUROC (K=100).
 # ============================================================================
 
 set -e
 
 GPU="${GPU:-0}"
 OUTPUT_DIR="${OUTPUT_DIR:-outputs/three_seeds}"
+VAL_TRIALS="${VAL_TRIALS:-10}"
+EVAL_TRIALS="${EVAL_TRIALS:-50}"
 export CUDA_VISIBLE_DEVICES="$GPU"
 
 echo "=============================================="
@@ -27,6 +36,8 @@ echo "DiffusionOOD — 3-Seed Study (λ=0.02)"
 echo "Started: $(date)"
 echo "GPU: $CUDA_VISIBLE_DEVICES"
 echo "Output: $OUTPUT_DIR"
+echo "Val trials (checkpoint selection): K=$VAL_TRIALS"
+echo "Test eval trials (3-seed summary): K=$EVAL_TRIALS"
 echo "=============================================="
 
 for SEED in 42 123 456; do
@@ -38,6 +49,7 @@ for SEED in 42 123 456; do
     python scripts/train.py \
         --seed "$SEED" \
         --separation_loss_weight 0.02 \
+        --num_trials "$VAL_TRIALS" \
         --batch_size 64 \
         --max_epochs 200 \
         --eval_interval 10 \
@@ -52,9 +64,19 @@ for SEED in 42 123 456; do
 done
 
 echo "=============================================="
-echo "All 3 seeds complete: $(date)"
+echo "[$(date)] Running 3-seed test evaluation (K=$EVAL_TRIALS)"
+echo "=============================================="
+
+mkdir -p "${OUTPUT_DIR}/raw_scores"
+python scripts/evaluate_external_ood.py \
+    --results_dir "$OUTPUT_DIR" \
+    --num_trials "$EVAL_TRIALS" \
+    --scoring_method difference \
+    --timestep_mode uniform
+
+echo "=============================================="
+echo "All 3 seeds trained and evaluated: $(date)"
 echo "=============================================="
 echo ""
-echo "Results saved to: $OUTPUT_DIR"
-echo "To compute mean AUROC across seeds, check the best_auroc values"
-echo "in each seed's checkpoint filename or metrics.json."
+echo "Results saved to: ${OUTPUT_DIR}/external_ood_results.json"
+echo "See aggregated.within_cifar (auroc_mean / auroc_std) for the 3-seed K=$EVAL_TRIALS summary."
