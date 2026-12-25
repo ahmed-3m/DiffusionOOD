@@ -90,7 +90,8 @@ scoring-direction artefact on degenerate near-zero difference scores.
 
 The stability story is the point. Without separation, the three seeds land at 79.73%, 98.81% and
 99.01% — conditioning alone works for some seeds and fails for others. With λ=0.02 the seeds land at
-99.11%, 98.95% and 99.04%: the mean rises by +6.5 pp and the variance effectively disappears.
+99.11%, 98.95% and 99.04% (best validation AUROC in training): the mean is +6.5 pp higher and the spread between
+seeds nearly disappears.
 At λ=0.10 the separation objective starts to dominate the denoising loss (96.67%, unusually late
 convergence at epoch 149).
 
@@ -235,11 +236,11 @@ python scripts/train.py --wandb_mode disabled
 
 ### Evaluation
 
-Single checkpoint (within-CIFAR test set; `K=50` with the default `mid_focus` timesteps, as in the published seed-42 evaluation):
+Single checkpoint (within-CIFAR test set; `K=50` with the default `mid_focus` timesteps, as in the published seed-42 evaluation, which scored that run's `last.ckpt`):
 
 ```bash
 python scripts/evaluate.py \
-    --checkpoint_path outputs/run_name/best.ckpt \
+    --checkpoint_path outputs/run_name/last.ckpt \
     --num_trials 50 \
     --id_class 0
 ```

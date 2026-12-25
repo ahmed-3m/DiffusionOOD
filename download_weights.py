@@ -122,8 +122,8 @@ def main():
         print("      --num_trials 10 \\")
         print("      --data_dir ./data")
         print()
-        print("Published seed-42 evaluation (lambda = 0.01, K = 50): AUROC 0.9898, FPR@95 0.047")
-        print("With --num_trials 10, expect a slightly lower AUROC.")
+        print("The published AUROC 0.9898 and FPR@95 0.047 used the final checkpoint of this")
+        print("run with K = 50, so this quick check gives slightly different values.")
 
 
 if __name__ == "__main__":
