@@ -28,8 +28,8 @@ MAIN_CHECKPOINTS = {
 }
 
 # Separation-loss ablation checkpoints. Filenames retain the validation AUROC recorded
-# during training. The README sweep reports these values for lambda > 0; the lambda = 0
-# runs were scored separately after training.
+# during training. For lambda > 0 the README sweep reports this kind of value (for
+# lambda = 0.02 the mean of three seeds); the lambda = 0 runs were scored after training.
 SEP_LOSS_CHECKPOINTS = {
     "sep_lambda_0p0.ckpt":  "models/separation_loss_ablation/sep_loss_lambda_0p0_epoch79_auroc0.8025.ckpt",
     "sep_lambda_0p02.ckpt": "models/separation_loss_ablation/sep_loss_lambda_0p02_epoch29_auroc0.9911.ckpt",

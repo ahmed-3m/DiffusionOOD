@@ -37,10 +37,11 @@ OOD-proxy samples — then use the difference in reconstruction error at inferen
 
 - **99.03% ± 0.07% AUROC** within-CIFAR (binary airplane-vs-rest, single ID class, λ=0.02): the mean of the best
   validation AUROC that each of three seeds reached during training (K=15), not a separate final test
-- Separation loss lifts the three-seed mean by **+6.5 pp** (92.52% ± 11.07% → 99.03% ± 0.07%) and collapses the seed
-  spread from **±11.07% to ±0.07%** (the λ=0 runs were scored separately after training)
+- With the separation loss, the three-seed mean is **+6.5 pp** higher (92.52% ± 11.07% → 99.03% ± 0.07%) and the seed
+  spread falls from **±11.07% to ±0.07%**. The two sides were not measured the same way: the λ=0 runs were scored
+  separately after training
 - Separate evaluation after training, from saved raw scores: **98.98% AUROC, 4.7% FPR@95, 99.87% AUPR**
-  (seed 42, λ=0.01, K=50)
+  (seed 42, λ=0.01, K=50, final training checkpoint)
 - **Zero-shot** transfer of that same λ=0.01 model to five external OOD datasets: **90.50–96.97% AUROC** (mean 94.17%)
 - K=10 scoring runs ~5× faster than K=50 while still reaching **98.19% AUROC** (seed 42, λ=0.01)
 
@@ -243,7 +244,7 @@ python scripts/evaluate.py \
     --id_class 0
 ```
 
-Multi-seed within-CIFAR and external OOD evaluation from a 3-seed training directory (reports the mean ± std over the seeds; the published seed-42 external results used `--timestep_mode mid_focus`):
+Multi-seed within-CIFAR and external OOD evaluation from a 3-seed training directory (reports the mean ± std over the seeds. The published external results are a different run: seed 42, λ=0.01, `--timestep_mode mid_focus`. This command on λ=0.02 checkpoints will not reproduce them):
 
 ```bash
 python scripts/evaluate_external_ood.py \
@@ -322,6 +323,9 @@ DiffusionOOD/
 ---
 
 ## Ablation Studies
+
+The ablation figures come from separate scoring runs of a seed-42, λ=0.01 model. Compare them with each other, not with
+the 98.98% evaluation, which used the final training checkpoint.
 
 ### Monte Carlo trials (K)
 
