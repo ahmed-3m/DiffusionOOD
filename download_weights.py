@@ -19,15 +19,17 @@ from pathlib import Path
 
 HF_REPO = "ahmed-3m/DiffusionOOD"
 
-# Main checkpoints (3-seed study, thesis headline results)
+# Main checkpoints: the three-seed runs with lambda = 0.01. The 99.03% headline comes
+# from the lambda = 0.02 runs; only their seed-42 checkpoint is listed (sep_lambda_0p02).
 MAIN_CHECKPOINTS = {
     "seed42_best.ckpt":  "models/main_training/seed42_best_auroc0.9873.ckpt",
     "seed123_best.ckpt": "models/main_training/seed123_best_auroc0.9886.ckpt",
     "seed456_best.ckpt": "models/main_training/seed456_best_auroc0.9887.ckpt",
 }
 
-# Separation-loss ablation checkpoints. Filenames retain original checkpoint
-# validation-AUROC tags; thesis and README claims use audited evaluation summaries.
+# Separation-loss ablation checkpoints. Filenames retain the validation AUROC recorded
+# during training. For lambda > 0 the README sweep reports this kind of value (for
+# lambda = 0.02 the mean of three seeds); the lambda = 0 runs were scored after training.
 SEP_LOSS_CHECKPOINTS = {
     "sep_lambda_0p0.ckpt":  "models/separation_loss_ablation/sep_loss_lambda_0p0_epoch79_auroc0.8025.ckpt",
     "sep_lambda_0p02.ckpt": "models/separation_loss_ablation/sep_loss_lambda_0p02_epoch29_auroc0.9911.ckpt",
@@ -120,7 +122,8 @@ def main():
         print("      --num_trials 10 \\")
         print("      --data_dir ./data")
         print()
-        print("Expected: AUROC ≈ 0.989, FPR@95 ≈ 0.047")
+        print("The published AUROC 0.9898 and FPR@95 0.047 used the final checkpoint of this")
+        print("run with K = 50, so this quick check gives slightly different values.")
 
 
 if __name__ == "__main__":

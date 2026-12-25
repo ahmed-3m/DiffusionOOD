@@ -33,13 +33,16 @@ comparable to multi-class CIFAR-10 OOD leaderboards**. The core idea is simple: 
 images under two competing class conditions — one for in-distribution (ID) samples and one for
 OOD-proxy samples — then use the difference in reconstruction error at inference to score new inputs.
 
-**Highlights** (all numbers reproducible from the retained artefacts):
+**Highlights** (each line says how the number was measured):
 
-- **99.03% ± 0.07% AUROC** within-CIFAR (binary airplane-vs-rest, single ID class, λ=0.02, three seeds, K=50)
-- Separation loss lifts the three-seed mean by **+6.5 pp** (92.52% ± 11.07% → 99.03% ± 0.07%) and collapses the seed
-  spread from **±11.07% to ±0.07%**
-- Independently auditable seed-42 artefact: **98.98% AUROC, 4.7% FPR@95, 99.87% AUPR** (K=100)
-- **Zero-shot** transfer to five external OOD datasets: **90.50–96.97% AUROC** (mean 94.17%)
+- **99.03% ± 0.07% AUROC** within-CIFAR (binary airplane-vs-rest, single ID class, λ=0.02): the mean of the best
+  validation AUROC that each of three seeds reached during training (K=15), not a separate final test
+- With the separation loss, the three-seed mean is **+6.5 pp** higher (92.52% ± 11.07% → 99.03% ± 0.07%) and the seed
+  spread falls from **±11.07% to ±0.07%**. The two sides were not measured the same way: the λ=0 runs were scored
+  separately after training
+- Separate evaluation after training, from saved raw scores: **98.98% AUROC, 4.7% FPR@95, 99.87% AUPR**
+  (seed 42, λ=0.01, K=50, final training checkpoint)
+- **Zero-shot** transfer of that same λ=0.01 model to five external OOD datasets: **90.50–96.97% AUROC** (mean 94.17%)
 - K=10 scoring runs ~5× faster than K=50 while still reaching **98.19% AUROC** (seed 42, λ=0.01)
 
 The same conditional-diffusion scoring idea was also applied to an industrial inkjet print
@@ -78,12 +81,17 @@ during training.
 | 0.05 | 98.51% | 19 | 97.3% |
 | 0.10 | 96.67% | 149 | 86.9% † |
 
+For λ > 0, the Within-CIFAR values are the best validation AUROC recorded during training: K=15, mid-focus
+timesteps, on class-balanced images resampled from the CIFAR-10 test set. The λ=0 seeds were scored separately
+after training.
+
 † Documented artefact points kept for traceability: the λ=0 SVHN value (100%) stems from a
 scoring-direction artefact on degenerate near-zero difference scores.
 
 The stability story is the point. Without separation, the three seeds land at 79.73%, 98.81% and
 99.01% — conditioning alone works for some seeds and fails for others. With λ=0.02 the seeds land at
-99.11%, 98.95% and 99.04%: the mean rises by +6.5 pp and the variance effectively disappears.
+99.11%, 98.95% and 99.04% (best validation AUROC in training): the mean is +6.5 pp higher and the spread between
+seeds nearly disappears.
 At λ=0.10 the separation objective starts to dominate the denoising loss (96.67%, unusually late
 convergence at epoch 149).
 
@@ -127,15 +135,16 @@ comparable to multi-class CIFAR-10 OOD leaderboards**.*
   <img src="assets/score_threshold_calibration.png" width="47%" alt="Within-CIFAR score distribution with TPR-95 operating threshold"/>
 </p>
 
-*Left: validation AUROC across training seeds (42/123/456) from checkpoint metadata — a stability
-summary; core quantitative claims come from the reproducible raw-score evaluation in the table.
-Right: Within-CIFAR score distribution with the operating threshold selected at TPR = 95%
+*Left: best validation AUROC of the λ=0.02 runs (seeds 42/123/456, K=15), from checkpoint metadata. These are
+the three values behind 99.03%.
+Right: Within-CIFAR score distribution of the separate seed-42 evaluation (λ=0.01, K=50), with the
+operating threshold selected at TPR = 95%
 (FPR@95 = 4.7%).*
 
 | Dataset | Type | AUROC | FPR@95 | AUPR |
 |---|---|---|---|---|
-| Within-CIFAR (binary airplane-vs-rest, single ID class; three-seed selected model, λ=0.02, K=50) | — | **99.03% ± 0.07%** | — | — |
-| Within-CIFAR (binary airplane-vs-rest, single ID class; auditable seed-42 artefact, K=100) | Within | **98.98%** | 4.7% | 99.87% |
+| Within-CIFAR (binary airplane-vs-rest, single ID class; best validation AUROC in training, three seeds, λ=0.02, K=15) | — | **99.03% ± 0.07%** | — | — |
+| Within-CIFAR (binary airplane-vs-rest, single ID class; separate evaluation, seed 42, λ=0.01, K=50) | Within | **98.98%** | 4.7% | 99.87% |
 | CIFAR-100 | Near OOD | 96.97% | 14.8% | 99.65% |
 | Places365 | Far OOD | 96.50% | 15.4% | 99.57% |
 | FashionMNIST | Far OOD | 94.03% | 20.5% | 99.16% |
@@ -143,10 +152,10 @@ Right: Within-CIFAR score distribution with the operating threshold selected at 
 | SVHN | Far OOD | 90.50% | 27.0% | 99.38% |
 
 *External datasets are evaluated zero-shot against the full CIFAR-10 test reference pool
-(seed-42, λ=0.02, K=100, difference scoring); the three-seed row reports the selected λ=0.02
-models (seeds 42/123/456, trained with K=10 in-training validation for checkpoint selection and
-evaluated on the test set at K=50 via `scripts/evaluate_external_ood.py` with `difference` scoring
-and `uniform` timesteps — see `scripts/run_three_seeds.sh`). All CIFAR-10 rows follow the binary
+with the same model and settings as the separate within-CIFAR evaluation (seed 42, λ=0.01, K=50,
+difference scoring, `mid_focus` timesteps). The three-seed row is the mean of the best validation AUROC
+of the λ=0.02 runs (seeds 42/123/456, K=15). That validation used class-balanced images resampled from
+the CIFAR-10 test set, and the same score selected the checkpoint. All CIFAR-10 rows follow the binary
 airplane-vs-rest (single ID class) split and are not comparable to multi-class CIFAR-10 OOD
 leaderboards.*
 
@@ -165,7 +174,8 @@ leaderboards.*
 
 *Baseline values are the numbers published by the original papers (or as reproduced by the PANDA
 paper) under the same one-vs-rest protocol. The comparison is asymmetric: the CDM is trained with
-an OOD-proxy class, whereas the one-class baselines see only ID samples.*
+an OOD-proxy class, whereas the one-class baselines see only ID samples. The λ=0.02 value is the best
+validation AUROC during training; the λ=0 value was scored separately after training.*
 
 ### Industrial application
 
@@ -212,7 +222,7 @@ python scripts/train.py \
     --seed 42
 ```
 
-Full 3-seed study (`λ=0.02`, seeds `42`/`123`/`456`; uses `K=10` in-training validation for checkpoint selection, followed by 3-seed `K=50` test evaluation):
+Full 3-seed study (`λ=0.02`, seeds `42`/`123`/`456`; the script uses `K=10` for in-training validation, then evaluates the three checkpoints on the test set at `K=50`. The published 99.03% is not the output of that last step: it is the mean best validation AUROC of the original runs, at `K=15`):
 
 ```bash
 bash scripts/run_three_seeds.sh
@@ -226,16 +236,16 @@ python scripts/train.py --wandb_mode disabled
 
 ### Evaluation
 
-Single checkpoint (within-CIFAR test set; `K=100` for the auditable seed-42 artefact):
+Single checkpoint (within-CIFAR test set; `K=50` with the default `mid_focus` timesteps, as in the published seed-42 evaluation, which scored that run's `last.ckpt`):
 
 ```bash
 python scripts/evaluate.py \
-    --checkpoint_path outputs/run_name/best.ckpt \
-    --num_trials 100 \
+    --checkpoint_path outputs/run_name/last.ckpt \
+    --num_trials 50 \
     --id_class 0
 ```
 
-Multi-seed within-CIFAR and external OOD evaluation from a 3-seed training directory (`K=50` for the 3-seed mean ± std summary; pass `--num_trials 100` for the seed-42 `K=100` breakdown):
+Multi-seed within-CIFAR and external OOD evaluation from a 3-seed training directory (reports the mean ± std over the seeds. The published external results are a different run: seed 42, λ=0.01, `--timestep_mode mid_focus`. This command on λ=0.02 checkpoints will not reproduce them):
 
 ```bash
 python scripts/evaluate_external_ood.py \
@@ -273,7 +283,7 @@ with torch.no_grad():
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `separation_loss_weight` | 0.01 | λ in L_total. Use 0.02 for best AUROC. |
-| `num_trials` | 10 | Monte Carlo timestep samples *K* for in-training validation (`train.py`). At λ=0.01, K=10 is ~5× faster than K=50 with 0.45 pp AUROC difference (98.19% vs. 98.64%); final 3-seed test evaluation uses K=50 and the seed-42 artefact uses K=100. |
+| `num_trials` | 10 | Monte Carlo timestep samples *K* for in-training validation (`train.py`). At λ=0.01, K=10 is ~5× faster than K=50 with 0.45 pp AUROC difference (98.19% vs. 98.64%). The published three-seed validation scores used K=15, and the separate seed-42 evaluation used K=50. |
 | `scoring_method` | `difference` | `difference` or `ratio`. Difference has lower FPR@95 within-CIFAR. |
 | `timestep_mode` | `mid_focus` | Timestep sampling. `uniform` gives marginally higher AUROC. |
 | `learning_rate` | 1e-4 | AdamW LR with cosine decay. |
@@ -314,6 +324,9 @@ DiffusionOOD/
 ---
 
 ## Ablation Studies
+
+The ablation figures come from separate scoring runs of a seed-42, λ=0.01 model. Compare them with each other, not with
+the 98.98% evaluation, which used the final training checkpoint.
 
 ### Monte Carlo trials (K)
 

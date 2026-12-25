@@ -1,7 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# Reproduce the 3-seed study (seeds 42, 123, 456) with λ=0.02.
-# This is the final selected thesis result: 99.03% ± 0.07% test AUROC (K=50).
+# Run the 3-seed study (seeds 42, 123, 456) with λ=0.02.
 #
 # Usage:
 #   bash scripts/run_three_seeds.sh
@@ -18,9 +17,12 @@
 #      (--num_trials 50, difference scoring, uniform timesteps) via
 #      scripts/evaluate_external_ood.py to compute the 3-seed test mean ± std.
 #
-# Expected result:
-#   λ=0.02 three-seed mean test AUROC ≈ 0.9903 ± 0.0007 (K=50).
-#   The independently auditable seed-42 artefact reports 0.9898 AUROC (K=100).
+# Published values, for comparison:
+#   0.9903 ± 0.0007 is the mean of the best validation AUROC (val/auroc) that the
+#   three original λ=0.02 runs reached during training, with K=15 and mid_focus
+#   timesteps. It is not the output of step 2, so step 2 can give another value.
+#   0.9898 is a separate evaluation of the seed-42 λ=0.01 model
+#   (K=50, mid_focus timesteps).
 # ============================================================================
 
 set -e
